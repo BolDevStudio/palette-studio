@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Palette Studio</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f4f1ea;color:#183153;font:16px system-ui,sans-serif}main{max-width:1060px;margin:auto;padding:36px 24px}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:30px}h1{font-size:clamp(32px,5vw,52px);letter-spacing:-2px;margin:0}h2{margin:0 0 12px}p{line-height:1.5}.tag{background:#183153;color:white;padding:8px 14px;border-radius:99px;font-size:13px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}.card{background:white;padding:24px;border-radius:20px;box-shadow:0 8px 32px #1831530d}.label{font-size:12px;font-weight:700;letter-spacing:1px;color:#526984}.upload{border:2px dashed #c4ced8;padding:18px;border-radius:14px;margin:16px 0}input[type=file]{max-width:100%}button{border:0;border-radius:10px;background:#183153;color:white;padding:12px 16px;font-weight:700;cursor:pointer}button:hover{background:#305681}a{color:#183153}.swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:20px 0}.swatch{border:1px solid #dfe4e8;border-radius:12px;overflow:hidden;text-align:center;font-size:12px;font-weight:700}.chip{height:96px}.code{padding:8px 0}.preview{padding:24px;border-radius:14px;font-size:24px;font-weight:700;margin:22px 0}.controls{display:flex;gap:22px;flex-wrap:wrap}.controls label{display:flex;align-items:center;gap:8px}.controls input{width:50px;height:42px;cursor:pointer;border:0;background:none}.results{font-size:14px;line-height:1.8}.ratio{font-size:36px;font-weight:800;margin:6px 0;color:#183153}.error{color:#ad2525;min-height:22px;font-size:14px}.muted{color:#526984;font-size:14px}footer{margin-top:28px;color:#526984;font-size:13px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}@media(max-width:740px){.grid{grid-template-columns:1fr}main{padding:24px 16px}}
+*{box-sizing:border-box}body{margin:0;background:#f4f1ea;color:#183153;font:16px system-ui,sans-serif}main{max-width:1060px;margin:auto;padding:36px 24px}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:30px}h1{font-size:clamp(32px,5vw,52px);letter-spacing:-2px;margin:0}h2{margin:0 0 12px}p{line-height:1.5}.tag{background:#183153;color:white;padding:8px 14px;border-radius:99px;font-size:13px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}.card{background:white;padding:24px;border-radius:20px;box-shadow:0 8px 32px #1831530d}.label{font-size:12px;font-weight:700;letter-spacing:1px;color:#526984}.upload{border:2px dashed #c4ced8;padding:18px;border-radius:14px;margin:16px 0}input[type=file]{max-width:100%}button{border:0;border-radius:10px;background:#183153;color:white;padding:12px 16px;font-weight:700;cursor:pointer}button:hover{background:#305681}button:disabled{opacity:.45;cursor:not-allowed}a{color:#183153}.swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:20px 0}.swatch{border:1px solid #dfe4e8;border-radius:12px;overflow:hidden;text-align:center;font-size:12px;font-weight:700}.chip{height:96px}.code{padding:8px 0}.preview{padding:24px;border-radius:14px;font-size:24px;font-weight:700;margin:22px 0}.controls{display:flex;gap:22px;flex-wrap:wrap}.controls label{display:flex;align-items:center;gap:8px}.controls input{width:50px;height:42px;cursor:pointer;border:0;background:none}.results{font-size:14px;line-height:1.8}.ratio{font-size:36px;font-weight:800;margin:6px 0;color:#183153}.error{color:#ad2525;min-height:22px;font-size:14px}.muted{color:#526984;font-size:14px}footer{margin-top:28px;color:#526984;font-size:13px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}@media(max-width:740px){.grid{grid-template-columns:1fr}main{padding:24px 16px}}
 </style>
 </head>
 <body>
 <main>
-<header><div><div class="label">COLOR TOOLKIT / 01</div><h1>Palette Studio</h1><p>Odkryj kolory i sprawdź ich czytelność.</p></div><span class="tag">DEMO v1.0</span></header>
+<header><div><div class="label">COLOR TOOLKIT / 01</div><h1>Palette Studio</h1><p>Odkryj kolory i sprawdź ich czytelność.</p></div><span class="tag">DEMO v1.1</span></header>
 <div class="grid">
 <section class="card">
 <div class="label">01 / PALETA</div>
@@ -22,6 +22,7 @@
 </form>
 <div id="palette-error" class="error" role="alert"></div>
 <div id="swatches" class="swatches" aria-live="polite"></div>
+<button id="export-css" type="button" disabled>Pobierz CSS</button>
 <p class="muted">Obraz jest przetwarzany bez trwałego zapisu pliku.</p>
 </section>
 <section class="card">
@@ -38,10 +39,25 @@
 <div class="results" aria-live="polite"><div id="ratio" class="ratio"></div><div id="checks"></div></div>
 </section>
 </div>
-<footer><span>Projekt edukacyjny • bez danych osobowych</span><span>GitHub: {{ student }} | v1.0</span></footer>
+<footer><span>Projekt edukacyjny • bez danych osobowych</span><span>GitHub: {{ student }} | v1.1</span></footer>
 </main>
 <script>
 const $ = id => document.getElementById(id);
+let paletteColors = [];
+$("export-css").addEventListener("click", () => {
+    if (!paletteColors.length) return;
+    const css = ":root {\n" + paletteColors.map(
+        (color, i) => "  --color-" + (i+1) + ": " + color + ";"
+    ).join("\n") + "\n}\n";
+    const url = URL.createObjectURL(new Blob([css], {type:"text/css"}));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "palette.css";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
 async function api(url, options) {
     const response = await fetch(url, options);
     const data = await response.json();
@@ -52,8 +68,12 @@ $("palette-form").addEventListener("submit", async e => {
     e.preventDefault();
     $("palette-error").textContent = "";
     $("swatches").replaceChildren();
+    paletteColors = [];
+    $("export-css").disabled = true;
     try {
         const data = await api("/api/palette", {method:"POST",body:new FormData(e.target)});
+        paletteColors = data.colors;
+        $("export-css").disabled = !paletteColors.length;
         for (const color of data.colors) {
             const card = document.createElement("div");
             card.className = "swatch";
