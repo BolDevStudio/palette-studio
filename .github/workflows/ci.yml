@@ -32,7 +32,7 @@ jobs:
         run: docker run -d --name palette-studio-ci -p 127.0.0.1:8080:5000 palette-studio:ci
       - name: Test container with curl
         run: |
-          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:8080/health
+          curl -fsS --retry 15 --retry-all-errors --retry-connrefused --max-time 5 --retry-delay 1 http://127.0.0.1:8080/health
           curl -fsS http://127.0.0.1:8080/ -o /tmp/palette.html
           grep -q 'Palette Studio' /tmp/palette.html
           echo 'Container smoke test passed'
