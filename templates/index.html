@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Palette Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f1ea;color:#183153;font:16px system-ui,sans-serif}main{max-width:1060px;margin:auto;padding:36px 24px}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:30px}h1{font-size:clamp(32px,5vw,52px);letter-spacing:-2px;margin:0}h2{margin:0 0 12px}p{line-height:1.5}.tag{background:#183153;color:white;padding:8px 14px;border-radius:99px;font-size:13px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}.card{background:white;padding:24px;border-radius:20px;box-shadow:0 8px 32px #1831530d}.label{font-size:12px;font-weight:700;letter-spacing:1px;color:#526984}.upload{border:2px dashed #c4ced8;padding:18px;border-radius:14px;margin:16px 0}input[type=file]{max-width:100%}button{border:0;border-radius:10px;background:#183153;color:white;padding:12px 16px;font-weight:700;cursor:pointer}button:hover{background:#305681}a{color:#183153}.swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:20px 0}.swatch{border:1px solid #dfe4e8;border-radius:12px;overflow:hidden;text-align:center;font-size:12px;font-weight:700}.chip{height:96px}.code{padding:8px 0}.preview{padding:24px;border-radius:14px;font-size:24px;font-weight:700;margin:22px 0}.controls{display:flex;gap:22px;flex-wrap:wrap}.controls label{display:flex;align-items:center;gap:8px}.controls input{width:50px;height:42px;cursor:pointer;border:0;background:none}.results{font-size:14px;line-height:1.8}.ratio{font-size:36px;font-weight:800;margin:6px 0;color:#183153}.error{color:#ad2525;min-height:22px;font-size:14px}.muted{color:#526984;font-size:14px}footer{margin-top:28px;color:#526984;font-size:13px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}@media(max-width:740px){.grid{grid-template-columns:1fr}main{padding:24px 16px}}
+</style>
+</head>
+<body>
+<main>
+<header><div><div class="label">COLOR TOOLKIT / 01</div><h1>Palette Studio</h1><p>Odkryj kolory i sprawdź ich czytelność.</p></div><span class="tag">DEMO v1.0</span></header>
+<div class="grid">
+<section class="card">
+<div class="label">01 / PALETA</div>
+<h2>Kolory z obrazu</h2>
+<p class="muted">Wyodrębnij do czterech dominujących kolorów ze zdjęcia.</p>
+<form id="palette-form">
+<div class="upload"><input type="file" name="image" id="image" accept="image/jpeg,image/png,image/webp"><p class="muted">JPG, PNG, WebP • maks. 8 MB / 16 MP</p><a href="/static/demo.png" download> Pobierz przykładowy obraz</a></div>
+<button type="submit">Wyodrębnij paletę</button>
+</form>
+<div id="palette-error" class="error" role="alert"></div>
+<div id="swatches" class="swatches" aria-live="polite"></div>
+<p class="muted">Obraz jest przetwarzany bez trwałego zapisu pliku.</p>
+</section>
+<section class="card">
+<div class="label">02 / KONTRAST</div>
+<h2>Sprawdź czytelność</h2>
+<p class="muted">Porównaj dwa kolory zgodnie z WCAG.</p>
+<div class="controls">
+<label>Tekst <input type="color" id="fg" value="#183153"></label>
+<label>Tło <input type="color" id="bg" value="#f4f1ea"></label>
+</div>
+<div id="preview" class="preview">Czytelny tekst. Dobry design.</div>
+<button id="check" type="button">Sprawdź kontrast</button>
+<div id="contrast-error" class="error" role="alert"></div>
+<div class="results" aria-live="polite"><div id="ratio" class="ratio"></div><div id="checks"></div></div>
+</section>
+</div>
+<footer><span>Projekt edukacyjny • bez danych osobowych</span><span>GitHub: {{ student }} | v1.0</span></footer>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+async function api(url, options) {
+    const response = await fetch(url, options);
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Błąd przetwarzania.");
+    return data;
+}
+$("palette-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    $("palette-error").textContent = "";
+    $("swatches").replaceChildren();
+    try {
+        const data = await api("/api/palette", {method:"POST",body:new FormData(e.target)});
+        for (const color of data.colors) {
+            const card = document.createElement("div");
+            card.className = "swatch";
+            const chip = document.createElement("div");
+            chip.className = "chip";
+            chip.style.backgroundColor = color;
+            const code = document.createElement("div");
+            code.className = "code";
+            code.textContent = color;
+            card.append(chip,code);
+            $("swatches").append(card);
+        }
+    } catch (error) { $("palette-error").textContent = error.message; }
+});
+function updatePreview(){
+    $("preview").style.color=$("fg").value;
+    $("preview").style.backgroundColor=$("bg").value;
+    $("ratio").textContent="";
+    $("checks").textContent="";
+}
+$("fg").addEventListener("input",updatePreview);
+$("bg").addEventListener("input",updatePreview);
+$("check").addEventListener("click", async () => {
+    $("contrast-error").textContent="";
+    $("ratio").textContent="";
+    $("checks").textContent="";
+    const foreground=$("fg").value,background=$("bg").value;
+    try {
+        const d=await api("/api/contrast",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({foreground,background})});
+        if (foreground!==$("fg").value || background!==$("bg").value) return;
+        $("ratio").textContent=d.ratio.toFixed(2)+":1";
+        for(const [label,passed] of [["AA – zwykły tekst",d.aa_normal],["AA – duży tekst",d.aa_large],["AAA – zwykły tekst",d.aaa_normal]]) {
+            const row=document.createElement("div");
+            row.textContent=(passed?"✓ ":"✗ ")+label;
+            row.style.color=passed?"#237a4c":"#ad2525";
+            $("checks").append(row);
+        }
+    } catch(error){$("contrast-error").textContent=error.message;}
+});
+updatePreview();
+$("check").click();
+</script>
+</body>
+</html>
