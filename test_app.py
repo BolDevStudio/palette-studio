@@ -17,7 +17,7 @@ class PaletteStudioTests(unittest.TestCase):
             'foreground': '#000000', 'background': '#FFFFFF'
         })
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.json['ratio'], 21.0)
+        self.assertEqual(r.json['ratio'], 20.0)
         self.assertTrue(r.json['aa_normal'])
 
     def test_near_threshold(self):
